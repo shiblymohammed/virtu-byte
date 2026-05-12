@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // url removed — Prisma 7 uses prisma.config.ts now
+}
+
+
+enum Role {
+  SUPER_ADMIN
+  RESTAURANT_ADMIN
+}
+
+model User {
+  id             String   @id @default(uuid())
+  email          String   @unique
+  username       String?
+  password       String
+  profilePicture String?
+  role           Role
+  createdAt      DateTime @default(now())
+
+  restaurants Restaurant[]
+}
+
+model Restaurant {
+  id        String   @id @default(uuid())
+  name      String
+  imageUrl  String?
+  ownerId   String?
+  createdAt DateTime @default(now())
+
+  owner          User?          @relation(fields: [ownerId], references: [id])
+  tables         Table[]
+  menuCategories MenuCategory[]
+  orders         Order[]
+}
+
+model Table {
+  id           String   @id @default(uuid())
+  tableNumber  String
+  qrCode       String   @unique
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+  orders       Order[]
+}
+
+model MenuCategory {
+  id           String   @id @default(uuid())
+  name         String
+  imageUrl     String?
+  order        Int
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+
+  items MenuItem[]
+}
+
+model MenuItem {
+  id           String   @id @default(uuid())
+  name         String
+  price        Float
+  description  String?
+  imageUrl     String?
+  arModelUrl   String?
+  isAvailable  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  categoryId   String
+  category     MenuCategory @relation(fields: [categoryId], references: [id])
+  orderItems   OrderItem[]
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  SERVED
+  CANCELLED
+}
+
+model Order {
+  id           String      @id @default(uuid())
+  status       OrderStatus @default(PENDING)
+  createdAt    DateTime    @default(now())
+
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+
+  tableId      String
+  table        Table @relation(fields: [tableId], references: [id])
+
+  items        OrderItem[]
+}
+
+model OrderItem {
+  id          String   @id @default(uuid())
+  quantity    Int
+  priceAtOrder Float
+
+  orderId     String
+  order       Order @relation(fields: [orderId], references: [id])
+
+  menuItemId  String
+  menuItem    MenuItem @relation(fields: [menuItemId], references: [id])
+}
